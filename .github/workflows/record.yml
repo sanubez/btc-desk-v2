@@ -1,0 +1,34 @@
+name: record
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: record
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: code
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pandas numpy
+      - run: python code/recorder.py
+      - name: Save
+        working-directory: data
+        run: |
+          git config user.name "recorder"
+          git config user.email "recorder@users.noreply.github.com"
+          git add history.csv
+          git diff --cached --quiet || (git commit -m "snap" && git push)
